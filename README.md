@@ -109,6 +109,19 @@ sudo apt-get install -y ffmpeg libreoffice poppler-utils fonts-noto-cjk
 
 Windows에서는 FFmpeg·LibreOffice·Poppler를 설치하고 `ffmpeg`, `ffprobe`, `soffice`, `pdftoppm`이 PATH에서 실행되도록 설정합니다. PPT에 사용한 한글 폰트도 설치해 주세요.
 
+### API 키 없이 먼저 검증하기
+
+위 가상환경을 활성화하고 미디어 도구를 준비한 뒤 저장소 루트에서 실행합니다. 아래 테스트에는 `.env` 파일이나 실제 발표 자료가 필요하지 않습니다.
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+SOCKS 프록시를 쓰는 환경에서 `socksio`가 없다는 오류가 나면 같은 가상환경에서 `python -m pip install 'httpx[socks]'` 후 테스트를 다시 실행하세요.
+
+모의 응답으로 1·3·20장 강의 흐름을 검증합니다. 미디어 테스트는 합성 입력을 실제로 변환하며 해당 도구가 없으면 건너뜁니다. 예제 PPT로 새 강의 영상과 음성을 생성하려면 다음 API 설정으로 진행하세요.
+
 ### 2. API 설정
 
 `.env.example`을 `.env`로 복사하고 값을 입력합니다.
@@ -137,6 +150,7 @@ python app.py
 |---|---|
 | 슬라이드별 대본 | `scripts/slide-001.txt` 등 |
 | 음성 / 슬라이드 영상 | `audio/` / `videos/` |
+| 확인된 슬라이드별 시작·종료 시각(밀리초) | `chapters.json` (전환 확인 시 생성) |
 | 전체 강의 영상 | `final_lecture.mp4` |
 | 복습 퀴즈와 정답 | `quizzes.json` |
 | 입력 옵션·슬라이드 수·실제 재생 길이 | `result.json` |
@@ -151,11 +165,6 @@ python app.py
 | [app.py](app.py) | Gradio 입력과 결과 표시 |
 | [utils.py](utils.py) | 텍스트 정리, PPT 렌더링, FFmpeg 처리 |
 | [tests/](tests/) | 프롬프트·퀴즈·실제 그래프·미디어 회귀 테스트 |
-
-```bash
-python -m pip install -r requirements-dev.txt
-python -m pytest -q
-```
 
 자동 검증은 API 모의 응답으로 실제 LangGraph의 1·3·20장 반복과 대본/퀴즈 연계를 확인하고, FFmpeg로 짧은 영상을 실제 인코딩·병합합니다. 유료 모델 호출 검증과는 구분합니다. GitHub Actions에서도 같은 검증을 실행합니다.
 
