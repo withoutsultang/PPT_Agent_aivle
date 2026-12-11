@@ -16,6 +16,7 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 from prompts import build_script_messages
+from chapters import chapter_data
 from utils import clean_text, concat_videos_ffmpeg, export_slide_as_png, img_to_data_url, render_mp4
 
 logger = logging.getLogger(__name__)
@@ -279,7 +280,17 @@ def node_concat(state: State) -> State:
         raise ValueError("전체 슬라이드 영상이 준비된 뒤 병합할 수 있습니다.")
     output = Path(state["work_dir"]) / "final_lecture.mp4"
     concat_videos_ffmpeg(paths, str(output), reencode=True)
-    return {**state, "final_video": str(output)}
+    result = {**state, "final_video": str(output)}
+    temporary = output.with_name("chapters.json.tmp")
+    try:
+        chapters = chapter_data(paths, output)
+        temporary.write_text(json.dumps(chapters, indent=2) + "\n", encoding="utf-8")
+        temporary.replace(output.with_name("chapters.json"))
+    except (ValueError, OSError, subprocess.SubprocessError):
+        result["notices"] = [*state.get("notices", []), "챕터 시각 확인 또는 저장에 실패해 영상만 제공합니다."]
+    else:
+        result["notices"] = [*state.get("notices", []), "슬라이드 전환 시각은 결과 폴더의 chapters.json에서 확인하세요."]
+    return result
 
 
 def parse_quiz_set(raw: str) -> list[dict[str, Any]]:
